@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>User Management Dashboard</title>
+  <link rel="stylesheet" href="src/styles/main.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div id="app">
+    <!-- Header -->
+    <header class="header">
+      <div class="header-inner">
+        <div class="header-brand">
+          <div class="brand-mark">UM</div>
+          <div>
+            <h1 class="brand-title">UserFlow</h1>
+            <p class="brand-sub">Management Dashboard</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button class="btn btn-primary" id="addUserBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Add User
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main -->
+    <main class="main">
+      <!-- Toolbar -->
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <div class="search-wrap">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="searchInput" class="search-input" placeholder="Search users…" />
+            <button class="search-clear hidden" id="searchClear">×</button>
+          </div>
+          <button class="btn btn-ghost" id="filterBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+            Filter
+            <span class="filter-badge hidden" id="filterBadge">0</span>
+          </button>
+        </div>
+        <div class="toolbar-right">
+          <span class="results-count" id="resultsCount">— users</span>
+          <div class="page-limit-wrap">
+            <label class="page-limit-label">Show</label>
+            <select id="pageLimitSelect" class="page-limit-select">
+              <option value="10">10</option>
+              <option value="25">25</option>
+              <option value="50">50</option>
+              <option value="100">100</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active filters bar -->
+      <div class="active-filters hidden" id="activeFilters"></div>
+
+      <!-- Table wrapper -->
+      <div class="table-wrap">
+        <div class="loading-state hidden" id="loadingState">
+          <div class="spinner"></div>
+          <p>Loading users…</p>
+        </div>
+        <div class="error-state hidden" id="errorState">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <h3>Something went wrong</h3>
+          <p id="errorMessage">Failed to load users.</p>
+          <button class="btn btn-primary" id="retryBtn">Retry</button>
+        </div>
+        <div class="empty-state hidden" id="emptyState">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <h3>No users found</h3>
+          <p>Try adjusting your search or filters.</p>
+        </div>
+        <table class="user-table" id="userTable">
+          <thead>
+            <tr>
+              <th class="sortable" data-col="id">
+                ID <span class="sort-icon" data-col="id">↕</span>
+              </th>
+              <th class="sortable" data-col="name.first">
+                First Name <span class="sort-icon" data-col="name.first">↕</span>
+              </th>
+              <th class="sortable" data-col="name.last">
+                Last Name <span class="sort-icon" data-col="name.last">↕</span>
+              </th>
+              <th class="sortable" data-col="email">
+                Email <span class="sort-icon" data-col="email">↕</span>
+              </th>
+              <th class="sortable" data-col="company.name">
+                Department <span class="sort-icon" data-col="company.name">↕</span>
+              </th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="userTableBody"></tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      <div class="pagination" id="pagination"></div>
+    </main>
+  </div>
+
+  <!-- Filter Modal -->
+  <div class="modal-overlay hidden" id="filterModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title">Filter Users</h2>
+        <button class="modal-close" id="filterModalClose">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">First Name</label>
+          <input type="text" id="filterFirstName" class="form-input" placeholder="Filter by first name" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Last Name</label>
+          <input type="text" id="filterLastName" class="form-input" placeholder="Filter by last name" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input type="text" id="filterEmail" class="form-input" placeholder="Filter by email" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Department</label>
+          <input type="text" id="filterDepartment" class="form-input" placeholder="Filter by department" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="filterClearBtn">Clear All</button>
+        <button class="btn btn-primary" id="filterApplyBtn">Apply Filters</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- User Form Modal -->
+  <div class="modal-overlay hidden" id="userModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="userModalTitle">Add User</h2>
+        <button class="modal-close" id="userModalClose">×</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="userId" />
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">First Name <span class="required">*</span></label>
+            <input type="text" id="userFirstName" class="form-input" placeholder="John" />
+            <span class="form-error hidden" id="errFirstName">First name is required.</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Last Name <span class="required">*</span></label>
+            <input type="text" id="userLastName" class="form-input" placeholder="Doe" />
+            <span class="form-error hidden" id="errLastName">Last name is required.</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email <span class="required">*</span></label>
+          <input type="email" id="userEmail" class="form-input" placeholder="john.doe@example.com" />
+          <span class="form-error hidden" id="errEmail">Enter a valid email address.</span>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Department <span class="required">*</span></label>
+          <input type="text" id="userDepartment" class="form-input" placeholder="Engineering" />
+          <span class="form-error hidden" id="errDepartment">Department is required.</span>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Phone</label>
+          <input type="text" id="userPhone" class="form-input" placeholder="+1-555-000-0000" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Username</label>
+          <input type="text" id="userUsername" class="form-input" placeholder="johndoe" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="userModalCancel">Cancel</button>
+        <button class="btn btn-primary" id="userModalSave">Save User</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Confirm Modal -->
+  <div class="modal-overlay hidden" id="deleteModal">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2 class="modal-title">Delete User</h2>
+        <button class="modal-close" id="deleteModalClose">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="delete-msg">Are you sure you want to delete <strong id="deleteUserName"></strong>? This action cannot be undone.</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="deleteCancel">Cancel</button>
+        <button class="btn btn-danger" id="deleteConfirm">Delete User</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="src/services/api.js"></script>
+  <script src="src/utils/validators.js"></script>
+  <script src="src/utils/helpers.js"></script>
+  <script src="src/components/toast.js"></script>
+  <script src="src/components/modal.js"></script>
+  <script src="src/components/table.js"></script>
+  <script src="src/components/pagination.js"></script>
+  <script src="src/components/filters.js"></script>
+  <script src="src/app.js"></script>
+</body>
+</html>
